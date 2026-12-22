@@ -7,6 +7,7 @@ import com.namastey.model.ShowBooking;
 import com.namastey.model.User;
 import com.namastey.repository.ArtistRepository;
 import com.namastey.repository.ShowBookingRepository;
+import com.namastey.service.SequenceGeneratorService;
 import org.bson.types.ObjectId;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -24,10 +25,16 @@ public class ShowBookingController {
     private static final List<String> VALID_ARTIST_SHOW_STATUSES = List.of("confirmed", "completed", "cancelled");
     private final ShowBookingRepository showBookingRepository;
     private final ArtistRepository artistRepository;
+    private final SequenceGeneratorService sequenceGenerator;
 
-    public ShowBookingController(ShowBookingRepository showBookingRepository, ArtistRepository artistRepository) {
+    public ShowBookingController(
+        ShowBookingRepository showBookingRepository,
+        ArtistRepository artistRepository,
+        SequenceGeneratorService sequenceGenerator
+    ) {
         this.showBookingRepository = showBookingRepository;
         this.artistRepository = artistRepository;
+        this.sequenceGenerator = sequenceGenerator;
     }
 
     @PostMapping("/book")
@@ -57,7 +64,7 @@ public class ShowBookingController {
         double totalAmount = artistFee + platformFee;
 
         long count = showBookingRepository.count();
-        String bookingCode = String.format("SHW-%06d", count + 1);
+        String bookingCode = sequenceGenerator.nextCode("show_booking_seq", "SHW", count, showBookingRepository::existsByBookingCode);
         String txnId = "pay_at_venue".equals(paymentMethod)
             ? "PAY-VENUE-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase()
             : "TXN-NAM-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();

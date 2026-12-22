@@ -20,12 +20,16 @@ public class CloudinaryService {
     );
 
     private final Cloudinary cloudinary;
+    private final boolean configured;
 
     public CloudinaryService(
         @Value("${app.cloudinary.cloud-name}") String cloudName,
         @Value("${app.cloudinary.api-key}") String apiKey,
         @Value("${app.cloudinary.api-secret}") String apiSecret
     ) {
+        this.configured = cloudName != null && !cloudName.isBlank()
+            && apiKey != null && !apiKey.isBlank()
+            && apiSecret != null && !apiSecret.isBlank();
         this.cloudinary = new Cloudinary(ObjectUtils.asMap(
             "cloud_name", cloudName,
             "api_key", apiKey,
@@ -35,6 +39,9 @@ public class CloudinaryService {
     }
 
     public User.PhotoInfo uploadImage(MultipartFile file, String folder) {
+        if (!configured) {
+            throw new ApiException(503, "Image upload service is not configured.");
+        }
         if (file == null || file.isEmpty()) {
             throw new ApiException(400, "Please upload an image file.");
         }

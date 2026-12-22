@@ -21,15 +21,18 @@ public class BookingService {
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
     private final MongoTemplate mongoTemplate;
+    private final SequenceGeneratorService sequenceGenerator;
 
     public BookingService(
         BookingRepository bookingRepository,
         UserRepository userRepository,
-        MongoTemplate mongoTemplate
+        MongoTemplate mongoTemplate,
+        SequenceGeneratorService sequenceGenerator
     ) {
         this.bookingRepository = bookingRepository;
         this.userRepository = userRepository;
         this.mongoTemplate = mongoTemplate;
+        this.sequenceGenerator = sequenceGenerator;
     }
 
     public Booking createBooking(String userId, Map<String, Object> data) {
@@ -69,7 +72,7 @@ public class BookingService {
         double totalAmount = pkgPrice + addonsTotal;
 
         long count = bookingRepository.count();
-        String bookingCode = String.format("NMS-%06d", count + 1);
+        String bookingCode = sequenceGenerator.nextCode("booking_seq", "NMS", count, bookingRepository::existsByBookingId);
 
         Booking booking = new Booking();
         booking.setUserId(new ObjectId(userId));

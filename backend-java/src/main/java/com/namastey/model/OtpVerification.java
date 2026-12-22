@@ -2,12 +2,14 @@ package com.namastey.model;
 
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 
 @Document(collection = "otp_verifications")
+@CompoundIndex(name = "mobile_purpose_created_idx", def = "{'mobile': 1, 'purpose': 1, 'createdAt': -1}")
 public class OtpVerification {
     @Id
     private String id;

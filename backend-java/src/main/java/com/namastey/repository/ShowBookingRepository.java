@@ -10,5 +10,6 @@ public interface ShowBookingRepository extends MongoRepository<ShowBooking, Stri
     List<ShowBooking> findByUserIdOrderByCreatedAtDesc(ObjectId userId);
     List<ShowBooking> findByArtistIdOrderByCreatedAtDesc(String artistId);
     List<ShowBooking> findByArtistNameIgnoreCaseOrderByCreatedAtDesc(String artistName);
+    boolean existsByBookingCode(String bookingCode);
 }
 
