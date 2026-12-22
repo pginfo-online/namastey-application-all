@@ -50,3 +50,18 @@ docker exec gymproplus-nginx-1 tail -n 50 /var/log/nginx/api.namasteyindia.in.er
 # End-to-end API checks
 curl -i https://api.namasteyindia.in/api/v1/health
 curl -sS 'https://api.namasteyindia.in/api/v1/artists?limit=2'
+
+
+
+2) if cahnged the .env file 
+
+
+
+## step1 
+
+nano /opt/namastey-backend/.env
+
+## step 2 
+
+cd /opt/namastey-backend
+docker compose up -d --force-recreate
