@@ -4,7 +4,7 @@ const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5000/api/v
 
 const api = axios.create({
   baseURL: BASE_URL,
-  timeout: 15000,
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -23,11 +23,17 @@ api.interceptors.response.use(
     if (error.response) {
       // Server responded with error status
       return Promise.reject(error);
+    } else if (error.code === 'ECONNABORTED') {
+      return Promise.reject({
+        response: {
+          data: { message: 'Server request timed out. Please try again.' },
+        },
+      });
     } else if (error.request) {
       // No response received
       return Promise.reject({
         response: {
-          data: { message: 'Unable to reach server. Check your connection.' },
+          data: { message: `Unable to reach server (${BASE_URL}). Check Wi-Fi / Firewall.` },
         },
       });
     }

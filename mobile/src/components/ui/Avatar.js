@@ -14,10 +14,10 @@ const Avatar = ({ uri, name, size = 48, style }) => {
   const initials = getInitials(name);
   const radius = size / 2;
 
-  if (uri) {
+  if (uri && uri.trim()) {
     return (
       <Image
-        source={{ uri }}
+        source={{ uri: uri.trim() }}
         style={[
           styles.image,
           { width: size, height: size, borderRadius: radius },

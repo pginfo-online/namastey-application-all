@@ -13,12 +13,16 @@ const useAuthStore = create((set, get) => ({
   isInitialized: false,
   error: null,
 
-  // Initialize — restore session from SecureStore
+  // Initialize — restore session from SecureStore (with 2.5s failsafe timeout)
   initialize: async () => {
     set({ isLoading: true });
     try {
-      const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
-      const userRaw = await SecureStore.getItemAsync(AUTH_USER_KEY);
+      const readSession = Promise.all([
+        SecureStore.getItemAsync(AUTH_TOKEN_KEY),
+        SecureStore.getItemAsync(AUTH_USER_KEY),
+      ]);
+      const timeout = new Promise((resolve) => setTimeout(() => resolve([null, null]), 2500));
+      const [token, userRaw] = await Promise.race([readSession, timeout]);
 
       if (token && userRaw) {
         const user = JSON.parse(userRaw);
@@ -57,6 +61,21 @@ const useAuthStore = create((set, get) => ({
       return { success: true };
     } catch (err) {
       const message = err.response?.data?.message || 'Login failed.';
+      set({ error: message, isLoading: false });
+      return { success: false, message };
+    }
+  },
+
+  // Login with Mobile SMS OTP
+  loginWithOtp: async (mobile, otp) => {
+    set({ isLoading: true, error: null });
+    try {
+      const { user, token } = await authService.loginWithOtp(mobile, otp);
+      await get()._persistSession(user, token);
+      set({ user, token, isAuthenticated: true, isLoading: false });
+      return { success: true };
+    } catch (err) {
+      const message = err.response?.data?.message || 'OTP login failed.';
       set({ error: message, isLoading: false });
       return { success: false, message };
     }

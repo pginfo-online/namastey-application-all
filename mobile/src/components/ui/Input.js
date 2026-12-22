@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { forwardRef, useState } from 'react';
 import {
   View, TextInput, Text, TouchableOpacity, StyleSheet
 } from 'react-native';
@@ -6,9 +6,9 @@ import { Feather } from '@expo/vector-icons';
 import useTheme from '../../hooks/useTheme';
 
 /**
- * Input — with label, error state, icon support, password toggle
+ * Input — with label, error state, icon support, password toggle, ref forwarding
  */
-const Input = ({
+const Input = forwardRef(({
   label,
   value,
   onChangeText,
@@ -17,6 +17,7 @@ const Input = ({
   keyboardType = 'default',
   autoCapitalize = 'none',
   leftIcon,
+  rightAction,
   errorMessage,
   helperText,
   multiline = false,
@@ -27,7 +28,8 @@ const Input = ({
   style,
   inputStyle,
   maxLength,
-}) => {
+  ...rest
+}, ref) => {
   const { theme } = useTheme();
   const { colors, borderRadius, spacing } = theme;
   const [isFocused, setIsFocused] = useState(false);
@@ -90,6 +92,7 @@ const Input = ({
           <View style={styles.leftIconWrapper}>{leftIcon}</View>
         )}
         <TextInput
+          ref={ref}
           style={[
             styles.input,
             {
@@ -114,7 +117,9 @@ const Input = ({
           numberOfLines={multiline ? numberOfLines : 1}
           editable={editable}
           maxLength={maxLength}
+          {...rest}
         />
+        {rightAction}
         {secureTextEntry && (
           <TouchableOpacity
             onPress={() => setShowPassword((p) => !p)}
@@ -139,7 +144,7 @@ const Input = ({
       ) : null}
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   wrapper: { marginBottom: 16 },

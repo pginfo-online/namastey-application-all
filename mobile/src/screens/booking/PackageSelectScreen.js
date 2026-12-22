@@ -66,7 +66,7 @@ const PackageSelectScreen = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  scroll: { flexGrow: 1, paddingBottom: 40 },
+  scroll: { flexGrow: 1, paddingBottom: 140 },
   section: { fontSize: 22, fontWeight: '700', letterSpacing: -0.3 },
   sub: { fontSize: 13, marginTop: 2 },
 });

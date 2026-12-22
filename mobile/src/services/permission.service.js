@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
+import { showAppAlert } from '../store/uiStore';
 
 class PermissionService {
   /**
@@ -40,14 +41,14 @@ class PermissionService {
    * Show alert if permission is denied
    */
   showPermissionAlert(title, message) {
-    Alert.alert(
+    showAppAlert(
       title,
       message,
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Open Settings', onPress: () => Linking.openSettings() },
       ],
-      { cancelable: true }
+      'warning'
     );
   }
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import Button from '../../components/ui/Button';
@@ -24,7 +25,7 @@ const BookingConfirmScreen = ({ navigation, route }) => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       <View style={styles.content}>
         <LinearGradient
           colors={['#22C55E', '#16A34A']}
@@ -54,7 +55,7 @@ const BookingConfirmScreen = ({ navigation, route }) => {
         <Button title="View My Bookings" onPress={handleViewBookings} style={{ marginBottom: spacing[3] }} />
         <Button title="Back to Home" variant="secondary" onPress={handleGoHome} />
       </View>
-    </View>
+    </SafeAreaView>
   );
 };
 
@@ -68,7 +69,7 @@ const styles = StyleSheet.create({
   idLabel: { fontSize: 12, fontWeight: '500', marginBottom: 4 },
   idValue: { fontSize: 20, fontWeight: '800', letterSpacing: 1 },
   amount: { fontSize: 18, fontWeight: '700', marginTop: 16 },
-  buttons: { paddingBottom: 40 },
+  buttons: { paddingBottom: 120 },
 });
 
 export default BookingConfirmScreen;

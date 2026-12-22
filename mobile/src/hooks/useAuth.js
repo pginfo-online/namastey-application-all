@@ -7,12 +7,13 @@ const useAuth = () => {
   const isLoading = useAuthStore((s) => s.isLoading);
   const error = useAuthStore((s) => s.error);
   const login = useAuthStore((s) => s.login);
+  const loginWithOtp = useAuthStore((s) => s.loginWithOtp);
   const register = useAuthStore((s) => s.register);
   const logout = useAuthStore((s) => s.logout);
   const clearError = useAuthStore((s) => s.clearError);
   const updateUser = useAuthStore((s) => s.updateUser);
 
-  return { user, token, isAuthenticated, isLoading, error, login, register, logout, clearError, updateUser };
+  return { user, token, isAuthenticated, isLoading, error, login, loginWithOtp, register, logout, clearError, updateUser };
 };
 
 export default useAuth;

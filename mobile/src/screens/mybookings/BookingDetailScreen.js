@@ -11,6 +11,7 @@ import Input from '../../components/ui/Input';
 import useTheme from '../../hooks/useTheme';
 import useBooking from '../../hooks/useBooking';
 import useToast from '../../hooks/useToast';
+import { showAppAlert } from '../../store/uiStore';
 import { formatDate, formatPrice, formatDateTime } from '../../utils/formatters';
 
 const BookingDetailScreen = ({ navigation, route }) => {
@@ -40,7 +41,7 @@ const BookingDetailScreen = ({ navigation, route }) => {
   }, [id]);
 
   const handleCancel = () => {
-    Alert.alert(
+    showAppAlert(
       'Cancel Booking',
       'Are you sure you want to cancel this booking?',
       [
@@ -57,12 +58,13 @@ const BookingDetailScreen = ({ navigation, route }) => {
             }
           },
         },
-      ]
+      ],
+      'danger'
     );
   };
 
   const handleAcceptQuote = () => {
-    Alert.alert(
+    showAppAlert(
       'Approve Quotation',
       'Do you approve the proposed price for this welcome service?',
       [
@@ -79,7 +81,8 @@ const BookingDetailScreen = ({ navigation, route }) => {
             }
           },
         },
-      ]
+      ],
+      'info'
     );
   };
 

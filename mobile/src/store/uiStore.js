@@ -3,9 +3,9 @@ import { Appearance } from 'react-native';
 import { lightTheme, darkTheme } from '../theme';
 
 const useUIStore = create((set, get) => ({
-  // Theme
-  themeMode: Appearance.getColorScheme() || 'light',
-  theme: Appearance.getColorScheme() === 'dark' ? darkTheme : lightTheme,
+  // Theme — defaults to obsidian dark matching the UI
+  themeMode: 'dark',
+  theme: darkTheme,
 
   setThemeMode: (mode) => {
     const theme = mode === 'dark' ? darkTheme : lightTheme;
@@ -35,6 +35,27 @@ const useUIStore = create((set, get) => ({
   // Global loading
   isGlobalLoading: false,
   setGlobalLoading: (val) => set({ isGlobalLoading: val }),
+
+  // Stylish Alert / Confirm Dialog
+  alertDialog: null,
+  showAlert: ({ title, message, type = 'info', buttons }) => {
+    set({
+      alertDialog: {
+        title,
+        message,
+        type,
+        buttons:
+          buttons && buttons.length > 0
+            ? buttons
+            : [{ text: 'OK', style: 'primary' }],
+      },
+    });
+  },
+  hideAlert: () => set({ alertDialog: null }),
 }));
+
+export const showAppAlert = (title, message, buttons, type = 'info') => {
+  useUIStore.getState().showAlert({ title, message, buttons, type });
+};
 
 export default useUIStore;

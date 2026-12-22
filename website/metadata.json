@@ -1,0 +1,6 @@
+{
+  "name": "Sora Vale — Nocturne Across Bridges 2026 Tour",
+  "description": "Official concert tour homepage and interactive box-office ticket purchasing experience for Sora Vale's 2026 Nocturne Across Bridges world tour.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

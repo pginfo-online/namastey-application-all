@@ -107,32 +107,32 @@ export const lightColors = {
 };
 
 export const darkColors = {
-  // Backgrounds
-  background: '#0F0E0D',
-  surface: '#1C1917',
-  surfaceElevated: '#292524',
-  card: '#1C1917',
-  overlay: 'rgba(0,0,0,0.7)',
+  // Backgrounds — Obsidian Black (matching reference UI)
+  background: '#000000',
+  surface: '#121216',
+  surfaceElevated: '#1C1C22',
+  card: '#121216',
+  overlay: 'rgba(0,0,0,0.8)',
 
   // Brand
-  primary: palette.saffron,
-  primaryLight: palette.saffronLight,
-  primaryDark: palette.saffronDark,
-  secondary: palette.gold,
-  secondaryLight: palette.goldLight,
-  accent: '#A78BFA',
+  primary: '#60A5FA',
+  primaryLight: '#93C5FD',
+  primaryDark: '#2563EB',
+  secondary: '#F4A223',
+  secondaryLight: '#F7C05A',
+  accent: '#818CF8',
 
   // Text
-  textPrimary: '#F5F4F2',
-  textSecondary: '#A8A29E',
-  textTertiary: '#57534E',
-  textInverse: palette.warmGray900,
-  textOnPrimary: palette.white,
+  textPrimary: '#FFFFFF',
+  textSecondary: '#8E8E98',
+  textTertiary: '#5C5C66',
+  textInverse: '#000000',
+  textOnPrimary: '#FFFFFF',
 
   // Borders
-  border: '#3D3936',
-  borderLight: '#292524',
-  divider: '#292524',
+  border: 'rgba(255,255,255,0.10)',
+  borderLight: 'rgba(255,255,255,0.06)',
+  divider: 'rgba(255,255,255,0.08)',
 
   // Status
   success: palette.success,
@@ -157,19 +157,19 @@ export const darkColors = {
   statusInProgressBg: '#0C1A2E',
 
   // Gradients
-  gradientPrimary: ['#FF6B35', '#F4A223'],
-  gradientSurface: ['#1C1917', '#0F0E0D'],
-  gradientCard: ['rgba(28,25,23,0.98)', 'rgba(15,14,13,0.95)'],
-  gradientHero: ['#FF6B35', '#E05520', '#8B1A00'],
+  gradientPrimary: ['#2563EB', '#4F46E5'],
+  gradientSurface: ['#16161C', '#0A0A0D'],
+  gradientCard: ['#16161B', '#101014'],
+  gradientHero: ['#1E293B', '#0F172A', '#000000'],
 
   // Tab bar
-  tabActive: palette.saffron,
-  tabInactive: '#57534E',
-  tabBackground: '#1C1917',
+  tabActive: '#FFFFFF',
+  tabInactive: '#6E6E78',
+  tabBackground: '#141418',
 
   // Input
-  inputBackground: '#292524',
-  inputBorder: '#3D3936',
-  inputFocusBorder: palette.saffron,
-  placeholder: '#78716C',
+  inputBackground: '#18181E',
+  inputBorder: 'rgba(255,255,255,0.12)',
+  inputFocusBorder: '#60A5FA',
+  placeholder: '#6E6E78',
 };
