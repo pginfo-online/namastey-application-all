@@ -199,7 +199,7 @@ public class SmsService {
             }
             throw new ApiException(
                 503,
-                "Real SMS gateway is not configured. Set SMS_PROVIDER_URL and SMS_API_KEY (or SMS_USER & SMS_PASSWORD) in backend-java/.env."
+                "Real SMS gateway is not configured. Set SMS_PROVIDER_URL and SMS_API_KEY (or SMS_USERNAME & SMS_PASSWORD) in .env."
             );
         }
 
@@ -295,7 +295,8 @@ public class SmsService {
         } catch (ApiException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.error("[SMS] Gateway error for +91{}: {}", mobile, ex.getMessage());
+            // Avoid logging full request URLs which may contain SMS gateway credentials in query params.
+            log.error("[SMS] Gateway error for +91{}: {}", mobile, ex.getClass().getSimpleName());
             if (!devMode) {
                 throw new ApiException(502, "Unable to send OTP SMS right now. Please try again.");
             }

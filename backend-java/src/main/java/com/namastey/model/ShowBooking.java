@@ -6,6 +6,7 @@ import org.bson.types.ObjectId;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
@@ -13,6 +14,7 @@ import org.springframework.data.mongodb.core.mapping.Field;
 import java.time.Instant;
 
 @Document(collection = "show_bookings")
+@CompoundIndex(name = "user_created_idx", def = "{'user': 1, 'createdAt': -1}")
 public class ShowBooking {
     @Id
     private String id;
@@ -24,6 +26,7 @@ public class ShowBooking {
     @Indexed(unique = true)
     private String bookingCode;
 
+    @Indexed
     private String artistId;
     private String artistName;
     private String category;
