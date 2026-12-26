@@ -28,7 +28,7 @@ const ArtistSetupScreen = ({ navigation, route }) => {
   const toast = useToast();
 
   const existing = route?.params?.artist || null;
-  const isEditing = Boolean(existing?.isProfileComplete);
+  const [isEditing, setIsEditing] = useState(Boolean(existing?.isProfileComplete));
 
   const [category, setCategory] = useState(existing?.category || 'singer');
   const [displayName, setDisplayName] = useState(existing?.displayName || user?.name || '');
@@ -58,6 +58,7 @@ const ArtistSetupScreen = ({ navigation, route }) => {
         .getMyProfile()
         .then((a) => {
           if (a) {
+            if (a.isProfileComplete) setIsEditing(true);
             if (a.category) setCategory(a.category);
             if (a.displayName) setDisplayName(a.displayName);
             if (a.specialty) setSpecialty(a.specialty);
@@ -85,7 +86,15 @@ const ArtistSetupScreen = ({ navigation, route }) => {
       quality: 0.8,
     });
     if (!result.canceled && result.assets?.[0]) {
-      setPendingAsset(result.assets[0]);
+      const picked = result.assets[0];
+      const mime = String(picked.mimeType || '').toLowerCase();
+      if (mime && !['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(mime)) {
+        return toast.error('Only JPG, PNG, or WebP images are supported');
+      }
+      if (typeof picked.fileSize === 'number' && picked.fileSize > 5 * 1024 * 1024) {
+        return toast.error('Artist photo must be 5 MB or smaller');
+      }
+      setPendingAsset(picked);
     }
   };
 
@@ -93,8 +102,21 @@ const ArtistSetupScreen = ({ navigation, route }) => {
     if (!photoAsset && !existingPhotoUrl) {
       return toast.error('Artist profile photo is compulsory');
     }
-    if (!displayName.trim() || !specialty.trim() || !city.trim() || !bio.trim()) {
-      return toast.error('Please fill all required artist details');
+    if (displayName.trim().length < 2) {
+      return toast.error('Display name must be at least 2 characters');
+    }
+    if (specialty.trim().length < 3) {
+      return toast.error('Specialty must be at least 3 characters');
+    }
+    if (!city.trim()) {
+      return toast.error('Please enter your primary city');
+    }
+    if (bio.trim().length < 10) {
+      return toast.error('Bio must be at least 10 characters');
+    }
+    const expYears = Number(experienceYears);
+    if (!Number.isFinite(expYears) || expYears < 0 || expYears > 70) {
+      return toast.error('Experience years must be between 0 and 70');
     }
     if (!Number(basePrice) || Number(basePrice) < 500) {
       return toast.error('Enter a valid base price (minimum ₹500)');

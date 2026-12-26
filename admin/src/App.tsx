@@ -354,31 +354,35 @@ export default function App() {
   const maxCatCount = Math.max(1, ...topCategories.map((c: any) => Number(c[1])));
 
   return (
-    <div className="min-h-screen bg-[#0B0A0C] text-zinc-100 flex flex-col lg:flex-row">
-      {/* Sidebar */}
-      <aside className="w-full lg:w-68 bg-[#121114] border-b lg:border-b-0 lg:border-r border-white/10 p-5 flex flex-col justify-between shrink-0">
-        <div>
-          <div className="flex items-center justify-between gap-3 mb-5 lg:mb-7">
-            <div className="flex items-center gap-3">
-              <img src="/logo.png" alt="Namastey" className="w-10 h-10 rounded-xl border border-[#C65D32]/40 object-cover" />
-              <div>
-                <p className="font-bold text-sm text-white">Namastey Admin</p>
-                <p className="text-[10px] font-mono uppercase tracking-wider text-[#F08A5D]">
-                  Apps &amp; Web Control
-                </p>
-              </div>
+    <div className="min-h-screen bg-[#0B0A0C] text-zinc-100 flex flex-col">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-40 bg-[#121114]/95 backdrop-blur-xl border-b border-white/10">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          {/* Brand */}
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedArtist(null);
+              setActiveTab('overview');
+              setMobileMenuOpen(false);
+            }}
+            className="flex items-center gap-3 text-left shrink-0 cursor-pointer"
+          >
+            <img
+              src="/logo.png"
+              alt="Namastey"
+              className="w-9 h-9 rounded-xl border border-[#C65D32]/40 object-cover"
+            />
+            <div>
+              <p className="font-bold text-sm text-white leading-tight">Namastey Admin</p>
+              <p className="text-[10px] font-mono uppercase tracking-wider text-[#F08A5D]">
+                Apps &amp; Web Control
+              </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              className="lg:hidden p-2 rounded-xl bg-white/5 border border-white/10 text-zinc-300"
-              aria-label="Toggle navigation"
-            >
-              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-            </button>
-          </div>
+          </button>
 
-          <nav className={`${mobileMenuOpen ? 'flex' : 'hidden'} lg:flex flex-col gap-1.5`}>
+          {/* Desktop Horizontal Navigation */}
+          <nav className="hidden lg:flex items-center gap-1 overflow-x-auto no-scrollbar">
             {navItems.map((item) => {
               const active = activeTab === item.id;
               return (
@@ -388,21 +392,18 @@ export default function App() {
                   onClick={() => {
                     setSelectedArtist(null);
                     setActiveTab(item.id);
-                    setMobileMenuOpen(false);
                   }}
-                  className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
                     active
                       ? 'bg-[#C65D32] text-white font-semibold shadow-lg shadow-[#C65D32]/20'
                       : 'text-zinc-400 hover:text-white hover:bg-white/5'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
-                    {item.icon}
-                    {item.label}
-                  </span>
+                  {item.icon}
+                  <span>{item.label}</span>
                   {item.badge !== undefined && item.badge > 0 && (
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
                         active ? 'bg-black/30 text-white' : 'bg-[#C65D32]/25 text-[#F08A5D]'
                       }`}
                     >
@@ -413,29 +414,101 @@ export default function App() {
               );
             })}
           </nav>
+
+          {/* Right Admin Info + Actions */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/40 border border-white/10">
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+              <div className="min-w-0 leading-tight">
+                <p className="text-xs font-semibold truncate max-w-[130px]">{adminUser.name}</p>
+                <p className="text-[10px] text-zinc-500 truncate max-w-[150px]">{adminUser.email}</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Sign Out"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-white/10 hover:bg-white/5 text-xs text-zinc-300 cursor-pointer transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="lg:hidden p-2 rounded-xl bg-white/5 border border-white/10 text-zinc-300 cursor-pointer"
+              aria-label="Toggle navigation"
+              aria-expanded={mobileMenuOpen}
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+          </div>
         </div>
 
-        <div className="hidden lg:block pt-5 border-t border-white/10 space-y-3">
-          <div className="p-3 rounded-xl bg-black/40 border border-white/5 flex items-center gap-2.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-            <div className="min-w-0">
-              <p className="text-xs font-semibold truncate">{adminUser.name}</p>
-              <p className="text-[11px] text-zinc-500 truncate">{adminUser.email}</p>
+        {/* Mobile / Tablet Dropdown Nav */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden border-t border-white/10 bg-[#121114] px-4 py-3 space-y-2">
+            <nav className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              {navItems.map((item) => {
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedArtist(null);
+                      setActiveTab(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
+                      active
+                        ? 'bg-[#C65D32] text-white font-semibold shadow-lg shadow-[#C65D32]/20'
+                        : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      {item.icon}
+                      {item.label}
+                    </span>
+                    {item.badge !== undefined && item.badge > 0 && (
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          active ? 'bg-black/30 text-white' : 'bg-[#C65D32]/25 text-[#F08A5D]'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold truncate">{adminUser.name}</p>
+                  <p className="text-[11px] text-zinc-500 truncate">{adminUser.email}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="sm:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-white/10 hover:bg-white/5 text-xs text-zinc-300 cursor-pointer shrink-0"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Sign Out
+              </button>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-white/10 hover:bg-white/5 text-xs text-zinc-300 cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Sign Out
-          </button>
-        </div>
-      </aside>
+        )}
+      </header>
 
       {/* Main Content */}
-      <main className="flex-1 p-5 sm:p-8 overflow-y-auto">
+      <main className="flex-1 w-full max-w-[1600px] mx-auto p-5 sm:p-8 overflow-y-auto">
         {toastMsg && (
           <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-[#18171C] border border-[#C65D32]/50 text-xs font-medium text-white shadow-2xl">
             {toastMsg}
@@ -463,13 +536,6 @@ export default function App() {
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin text-[#F08A5D]' : ''}`} />
               Sync Now
-            </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="lg:hidden p-2 rounded-xl bg-[#141316] border border-white/10 text-zinc-300"
-            >
-              <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>

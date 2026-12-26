@@ -1,5 +1,29 @@
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api/v1';
+import { sanitizeMediaUrl } from '../utils/validation';
+
+const CONFIGURED_URL = import.meta.env?.VITE_API_URL || 'https://api.namasteyindia.in/api/v1';
+const BASE_URL =
+  import.meta.env?.DEV &&
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+  CONFIGURED_URL.startsWith('https://api.namasteyindia.in')
+    ? '/api/v1'
+    : CONFIGURED_URL;
 const TOKEN_KEY = 'namastey_web_token';
+const REQUEST_TIMEOUT_MS = 25000;
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status = 0) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+let unauthorizedHandler: (() => void) | null = null;
+export const setOnUnauthorized = (handler: (() => void) | null) => {
+  unauthorizedHandler = handler;
+};
 
 export const getStoredToken = (): string | null => localStorage.getItem(TOKEN_KEY);
 export const setStoredToken = (token: string | null) => {
@@ -11,22 +35,40 @@ async function request<T = any>(path: string, options: RequestInit = {}): Promis
   const token = getStoredToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...(options.headers as Record<string, string> || {}),
+    ...((options.headers as Record<string, string>) || {}),
   };
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${BASE_URL}${path}`, {
-    ...options,
-    headers,
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok || json?.success === false) {
-    throw new Error(json?.message || `Request failed (${res.status})`);
+  try {
+    const res = await fetch(`${BASE_URL}${path}`, {
+      ...options,
+      headers,
+      signal: options.signal ?? controller.signal,
+    });
+
+    const json = await res.json().catch(() => ({}));
+    if (res.status === 401 && token && !path.startsWith('/auth/login')) {
+      setStoredToken(null);
+      unauthorizedHandler?.();
+    }
+    if (!res.ok || json?.success === false) {
+      throw new ApiError(json?.message || `Request failed (${res.status})`, res.status);
+    }
+    return json;
+  } catch (err: any) {
+    if (err instanceof ApiError) throw err;
+    if (err?.name === 'AbortError') {
+      throw new ApiError('Request timed out. Please check your connection and try again.', 408);
+    }
+    throw new ApiError(err?.message || 'Unable to reach server. Please try again.', 0);
+  } finally {
+    clearTimeout(timeoutId);
   }
-  return json;
 }
 
 export interface LiveArtistItem {
@@ -65,26 +107,30 @@ const CATEGORY_LABEL_MAP: Record<string, string> = {
   devotional: 'Devotional',
 };
 
-const mapArtist = (a: any): LiveArtistItem => ({
-  id: a._id || a.id,
-  name: a.displayName,
-  role: a.specialty,
-  specialty: a.specialty,
-  category: CATEGORY_LABEL_MAP[a.category] || a.category,
-  categoryId: a.category,
-  city: a.city,
-  rating: a.rating ?? 5.0,
-  welcomesHosted: a.welcomesHosted ?? 0,
-  price: `₹${a.basePrice}`,
-  priceLabel: `From ₹${a.basePrice}`,
-  experience: `${a.experienceYears}+ yrs • Verified`,
-  avatar: a.photo?.url || '',
-  image: a.photo?.url || '',
+const mapArtist = (a: any): LiveArtistItem => {
+  const basePrice = Number.isFinite(Number(a.basePrice)) ? Number(a.basePrice) : 0;
+  const photoUrl = sanitizeMediaUrl(a.photo?.url);
+  return {
+    id: a._id || a.id,
+    name: a.displayName,
+    role: a.specialty,
+    specialty: a.specialty,
+    category: CATEGORY_LABEL_MAP[a.category] || a.category,
+    categoryId: a.category,
+    city: a.city,
+    rating: a.rating ?? 5.0,
+    welcomesHosted: a.welcomesHosted ?? 0,
+    price: `₹${basePrice}`,
+    priceLabel: `From ₹${basePrice}`,
+    experience: `${a.experienceYears ?? 1}+ yrs • Verified`,
+    avatar: photoUrl,
+    image: photoUrl,
   bio: a.bio,
   specialties: a.specialties?.length ? a.specialties : ['Live Welcome', 'Verified Artist'],
   languages: a.languages || ['English', 'Hindi'],
   isLiveBackend: true,
-});
+  };
+};
 
 export const apiService = {
   // Auth
@@ -128,9 +174,10 @@ export const apiService = {
 
   // Public Live Artists (from Artist Panel)
   getPublicArtists: async (category?: string): Promise<LiveArtistItem[]> => {
-    const qs = category && category !== 'all' ? `?category=${encodeURIComponent(category)}` : '';
-    const json = await request<{ data: { artists: any[] } }>(`/artists${qs}`);
-    return (json?.data?.artists || []).filter((a) => a.photo?.url).map(mapArtist);
+    const params = new URLSearchParams({ limit: '100' });
+    if (category && category !== 'all') params.set('category', category);
+    const json = await request<{ data: { artists: any[] } }>(`/artists?${params.toString()}`);
+    return (json?.data?.artists || []).filter((a) => sanitizeMediaUrl(a.photo?.url)).map(mapArtist);
   },
 
   // Bookings

@@ -25,6 +25,12 @@ import useToast from '../../hooks/useToast';
 import useWishlistStore from '../../store/wishlistStore';
 import { showAppAlert } from '../../store/uiStore';
 import api from '../../services/api';
+import {
+  normalizeIndianMobile,
+  validateImageAsset,
+  validateMobile,
+  validateName,
+} from '../../utils/validators';
 
 const ProfileScreen = ({ navigation }) => {
   const { theme, isDark, toggleTheme } = useTheme();
@@ -41,13 +47,23 @@ const ProfileScreen = ({ navigation }) => {
   const [uploading, setUploading] = useState(false);
   const [pendingAsset, setPendingAsset] = useState(null);
 
+  React.useEffect(() => {
+    setName(user?.name || '');
+    setMobile(user?.mobile || '');
+  }, [user?.name, user?.mobile]);
+
   const handleSave = async () => {
-    if (!name.trim() || name.trim().length < 2) {
-      return toast.error('Name must be at least 2 characters');
+    const cleanName = name.trim();
+    const cleanMobile = normalizeIndianMobile(mobile);
+    if (!validateName(cleanName)) {
+      return toast.error('Name must be between 2 and 50 characters');
+    }
+    if (!validateMobile(cleanMobile)) {
+      return toast.error('Enter a valid 10-digit Indian mobile number');
     }
     setSaving(true);
     try {
-      const res = await api.put('/users/profile', { name: name.trim(), mobile });
+      const res = await api.put('/users/profile', { name: cleanName, mobile: cleanMobile });
       updateUser(res.data.user);
       toast.success('Profile updated!');
       setEditing(false);
@@ -69,11 +85,15 @@ const ProfileScreen = ({ navigation }) => {
       quality: 0.8,
     });
     if (!result.canceled && result.assets?.[0]) {
+      const imgErr = validateImageAsset(result.assets[0]);
+      if (imgErr) return toast.error(imgErr);
       setPendingAsset(result.assets[0]);
     }
   };
 
   const handleConfirmPhoto = async (asset) => {
+    const imgErr = validateImageAsset(asset);
+    if (imgErr) return toast.error(imgErr);
     const formData = new FormData();
     formData.append('photo', {
       uri: asset.uri,

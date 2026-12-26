@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 import authService from '../services/auth.service';
+import { setOnUnauthorized } from '../services/api';
 
 const AUTH_TOKEN_KEY = 'namastey_token';
 const AUTH_USER_KEY = 'namastey_user';
@@ -13,9 +14,12 @@ const useAuthStore = create((set, get) => ({
   isInitialized: false,
   error: null,
 
-  // Initialize — restore session from SecureStore (with 2.5s failsafe timeout)
+  // Initialize — restore session from SecureStore (with 2.5s failsafe timeout) & verify token
   initialize: async () => {
     set({ isLoading: true });
+    setOnUnauthorized(() => {
+      get().logout();
+    });
     try {
       const readSession = Promise.all([
         SecureStore.getItemAsync(AUTH_TOKEN_KEY),
@@ -28,6 +32,19 @@ const useAuthStore = create((set, get) => ({
         const user = JSON.parse(userRaw);
         authService.setAuthHeader(token);
         set({ user, token, isAuthenticated: true });
+        authService
+          .getMe()
+          .then((freshUser) => {
+            if (freshUser) {
+              get().updateUser(freshUser);
+            }
+          })
+          .catch((err) => {
+            const status = err?.response?.status;
+            if (status === 401 || status === 403) {
+              get().logout();
+            }
+          });
       }
     } catch (_) {
       // Silent — treat as unauthenticated
@@ -83,16 +100,21 @@ const useAuthStore = create((set, get) => ({
 
   // Logout
   logout: async () => {
-    await SecureStore.deleteItemAsync(AUTH_TOKEN_KEY);
-    await SecureStore.deleteItemAsync(AUTH_USER_KEY);
-    authService.removeAuthHeader();
-    set({ user: null, token: null, isAuthenticated: false, error: null });
+    try {
+      await SecureStore.deleteItemAsync(AUTH_TOKEN_KEY);
+      await SecureStore.deleteItemAsync(AUTH_USER_KEY);
+    } catch (_) {
+      // Ignore secure store deletion failures during logout
+    } finally {
+      authService.removeAuthHeader();
+      set({ user: null, token: null, isAuthenticated: false, error: null });
+    }
   },
 
   // Update user in store (after profile update)
   updateUser: (updatedUser) => {
-    SecureStore.setItemAsync(AUTH_USER_KEY, JSON.stringify(updatedUser));
     set({ user: updatedUser });
+    SecureStore.setItemAsync(AUTH_USER_KEY, JSON.stringify(updatedUser)).catch(() => {});
   },
 
   clearError: () => set({ error: null }),

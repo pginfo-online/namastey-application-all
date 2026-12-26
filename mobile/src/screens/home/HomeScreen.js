@@ -141,7 +141,7 @@ const HomeScreen = ({ navigation }) => {
           w.category.toLowerCase().includes(q)
       ),
     };
-  }, [searchQuery]);
+  }, [searchQuery, allHosts]);
 
   const featuredWelcome = UPCOMING_WELCOMES[0];
 
@@ -208,8 +208,11 @@ const HomeScreen = ({ navigation }) => {
               onPress={() => navigation.navigate('Profile')}
               activeOpacity={0.8}
             >
-              {user?.avatar?.trim() ? (
-                <Image source={{ uri: user.avatar.trim() }} style={styles.headerAvatarImg} />
+              {(user?.profilePhoto?.url || user?.avatar?.trim()) ? (
+                <Image
+                  source={{ uri: (user?.profilePhoto?.url || user?.avatar).trim() }}
+                  style={styles.headerAvatarImg}
+                />
               ) : userInitials ? (
                 <View style={styles.headerAvatarFallback}>
                   <Text style={styles.headerAvatarInitials}>{userInitials}</Text>

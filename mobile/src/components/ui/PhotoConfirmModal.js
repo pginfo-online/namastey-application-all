@@ -25,30 +25,35 @@ const PhotoConfirmModal = ({
 
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const offsetRef = useRef({ x: 0, y: 0 });
   const lastOffset = useRef({ x: 0, y: 0 });
 
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onPanResponderGrant: () => {
-        lastOffset.current = offset;
+        lastOffset.current = offsetRef.current;
       },
       onPanResponderMove: (_, gesture) => {
         const limit = 60;
         const nextX = Math.max(-limit, Math.min(limit, lastOffset.current.x + gesture.dx));
         const nextY = Math.max(-limit, Math.min(limit, lastOffset.current.y + gesture.dy));
-        setOffset({ x: nextX, y: nextY });
+        const next = { x: nextX, y: nextY };
+        offsetRef.current = next;
+        setOffset(next);
       },
       onPanResponderRelease: () => {
-        lastOffset.current = offset;
+        lastOffset.current = offsetRef.current;
       },
     })
   ).current;
 
   const handleReset = () => {
     setScale(1);
-    setOffset({ x: 0, y: 0 });
-    lastOffset.current = { x: 0, y: 0 };
+    const zero = { x: 0, y: 0 };
+    setOffset(zero);
+    offsetRef.current = zero;
+    lastOffset.current = zero;
   };
 
   if (!asset) return null;

@@ -484,13 +484,15 @@ const ArtistDashboardScreen = ({ navigation }) => {
 
                 {s.status !== 'completed' && s.status !== 'cancelled' && (
                   <View style={styles.actionRow}>
-                    <TouchableOpacity
-                      onPress={() => handleShowAction(s._id, 'confirmed')}
-                      style={[styles.actionBtn, { backgroundColor: '#22C55E' }]}
-                    >
-                      <Feather name="check" size={14} color="#FFFFFF" />
-                      <Text style={styles.actionBtnText}>Approve</Text>
-                    </TouchableOpacity>
+                    {s.status === 'pending' && (
+                      <TouchableOpacity
+                        onPress={() => handleShowAction(s._id, 'confirmed')}
+                        style={[styles.actionBtn, { backgroundColor: '#22C55E' }]}
+                      >
+                        <Feather name="check" size={14} color="#FFFFFF" />
+                        <Text style={styles.actionBtnText}>Approve</Text>
+                      </TouchableOpacity>
+                    )}
                     <TouchableOpacity
                       onPress={() => handleShowAction(s._id, 'completed')}
                       style={[styles.actionBtn, { backgroundColor: '#3B82F6' }]}

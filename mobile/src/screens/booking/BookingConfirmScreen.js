@@ -16,6 +16,11 @@ const BookingConfirmScreen = ({ navigation, route }) => {
 
   const handleGoHome = () => {
     resetBookingForm();
+    const tabNav = navigation.getParent()?.getParent();
+    if (tabNav?.navigate) {
+      tabNav.navigate('Home', { screen: 'HomeMain' });
+      return;
+    }
     navigation.getParent()?.navigate('HomeMain');
   };
 

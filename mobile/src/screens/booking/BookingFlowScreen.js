@@ -12,6 +12,13 @@ import useTheme from '../../hooks/useTheme';
 import useBooking from '../../hooks/useBooking';
 import useToast from '../../hooks/useToast';
 import { formatDate } from '../../utils/formatters';
+import {
+  combineScheduledDateAndTime,
+  normalizeIndianMobile,
+  validateEmail,
+  validateMobile,
+  validateName,
+} from '../../utils/validators';
 
 const BookingFlowScreen = ({ navigation }) => {
   const { theme } = useTheme();
@@ -26,7 +33,14 @@ const BookingFlowScreen = ({ navigation }) => {
 
   useEffect(() => {
     loadStaticData();
+    const initialInstructions = bookingForm.specialInstructions;
     resetBookingForm();
+    if (initialInstructions) {
+      setBookingField('specialInstructions', initialInstructions);
+    }
+    return () => {
+      resetBookingForm();
+    };
   }, []);
 
   const fromAreas = cities.find((c) => c.id === bookingForm.fromCity?.id)?.areas || [];
@@ -39,9 +53,23 @@ const BookingFlowScreen = ({ navigation }) => {
     if (!bookingForm.toArea) return toast.error('Please select a Drop Location');
     if (!bookingForm.scheduledDate) return toast.error('Please select a date');
     if (!bookingForm.scheduledTime) return toast.error('Please select a time');
-    if (!bookingForm.customerName) return toast.error('Please enter Guest Name');
-    if (!bookingForm.customerEmail) return toast.error('Please enter Guest Email');
-    if (!bookingForm.customerMobile) return toast.error('Please enter Guest Mobile');
+    const scheduledDt = combineScheduledDateAndTime(bookingForm.scheduledDate, bookingForm.scheduledTime);
+    if (!scheduledDt || scheduledDt.getTime() <= Date.now()) {
+      return toast.error('Scheduled date and time must be in the future');
+    }
+    if (!validateName(bookingForm.customerName)) {
+      return toast.error('Guest name must be at least 2 characters');
+    }
+    if (!validateEmail(bookingForm.customerEmail.trim())) {
+      return toast.error('Please enter a valid Guest Email');
+    }
+    const cleanMobile = normalizeIndianMobile(bookingForm.customerMobile);
+    if (!validateMobile(cleanMobile)) {
+      return toast.error('Please enter a valid 10-digit Indian mobile number');
+    }
+    if (cleanMobile !== bookingForm.customerMobile) {
+      setBookingField('customerMobile', cleanMobile);
+    }
     navigation.navigate('PackageSelect');
   };
 

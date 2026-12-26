@@ -15,19 +15,21 @@ const CATEGORY_LABEL_MAP = {
   devotional: 'Devotional',
 };
 
-const mapArtistToUI = (a) => ({
-  id: a._id,
-  name: a.displayName,
-  role: a.specialty,
-  specialty: a.specialty,
-  category: CATEGORY_LABEL_MAP[a.category] || a.category,
-  categoryId: a.category,
-  city: a.city,
-  rating: a.rating ?? 5.0,
-  welcomesHosted: a.welcomesHosted ?? 0,
-  price: `₹${a.basePrice}`,
-  priceLabel: `From ₹${a.basePrice}`,
-  experience: `${a.experienceYears}+ yrs • Verified`,
+const mapArtistToUI = (a) => {
+  const basePrice = Number.isFinite(Number(a.basePrice)) ? Number(a.basePrice) : 0;
+  return {
+    id: a._id,
+    name: a.displayName,
+    role: a.specialty,
+    specialty: a.specialty,
+    category: CATEGORY_LABEL_MAP[a.category] || a.category,
+    categoryId: a.category,
+    city: a.city,
+    rating: a.rating ?? 5.0,
+    welcomesHosted: a.welcomesHosted ?? 0,
+    price: `₹${basePrice}`,
+    priceLabel: `From ₹${basePrice}`,
+    experience: `${a.experienceYears ?? 1}+ yrs • Verified`,
   avatar: a.photo?.url || '',
   image: a.photo?.url || '',
   bio: a.bio,
@@ -35,11 +37,12 @@ const mapArtistToUI = (a) => ({
   specialties: a.specialties?.length ? a.specialties : ['Live Welcome', 'Verified Artist'],
   isAvailable: a.isAvailable ?? true,
   isLiveBackend: true,
-});
+  };
+};
 
 const artistService = {
   getPublicArtists: async ({ category, city, search } = {}) => {
-    const params = {};
+    const params = { limit: 100 };
     if (category && category !== 'all') params.category = category;
     if (city) params.city = city;
     if (search) params.search = search;

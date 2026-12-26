@@ -2,6 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Sparkles } from 'lucide-react';
 import { apiService } from '../services/api';
 import {
+  getTodayDateInputValue,
+  normalizeIndianMobile,
+  parseScheduledDateTime,
+  validateEmail,
+  validateIndianMobile,
+  validateName,
+} from '../utils/validation';
+import {
   FALLBACK_ADDONS,
   FALLBACK_CITIES,
   FALLBACK_PACKAGES,
@@ -58,9 +66,13 @@ export const BookWelcomeModule: React.FC<BookWelcomeModuleProps> = ({
 
   useEffect(() => {
     if (user) {
-      if (!customerName) setCustomerName(user.name || '');
-      if (!customerMobile) setCustomerMobile(user.mobile || '');
-      if (!customerEmail) setCustomerEmail(user.email || '');
+      setCustomerName((prev) => prev || user.name || '');
+      setCustomerMobile((prev) => prev || normalizeIndianMobile(user.mobile || ''));
+      setCustomerEmail((prev) => prev || user.email || '');
+    } else {
+      setCustomerName('');
+      setCustomerMobile('');
+      setCustomerEmail('');
     }
   }, [user]);
 
@@ -108,7 +120,28 @@ export const BookWelcomeModule: React.FC<BookWelcomeModuleProps> = ({
       return;
     }
 
-    const isoDate = new Date(`${scheduledDate}T${scheduledTime}:00`).toISOString();
+    const cleanName = customerName.trim();
+    const cleanMobile = normalizeIndianMobile(customerMobile);
+    const cleanEmail = customerEmail.trim();
+
+    if (!validateName(cleanName)) {
+      return setError('Please enter guest full name (at least 2 characters).');
+    }
+    if (!validateIndianMobile(cleanMobile)) {
+      return setError('Please enter a valid 10-digit Indian mobile number.');
+    }
+    if (!validateEmail(cleanEmail)) {
+      return setError('Please enter a valid guest email address.');
+    }
+
+    const scheduledDt = parseScheduledDateTime(scheduledDate, scheduledTime);
+    if (!scheduledDt) {
+      return setError('Please choose a valid welcome date and time.');
+    }
+    if (scheduledDt.getTime() <= Date.now()) {
+      return setError('Welcome date and time must be in the future.');
+    }
+
     setSubmitting(true);
     try {
       const res = await apiService.createBooking({
@@ -116,16 +149,16 @@ export const BookWelcomeModule: React.FC<BookWelcomeModuleProps> = ({
         fromArea,
         toCity,
         toArea,
-        scheduledDate: isoDate,
+        scheduledDate: scheduledDt.toISOString(),
         scheduledTime,
         packageId: selectedPkgId,
         culturalThemeId: selectedThemeId,
         addonIds: selectedAddonIds,
-        specialInstructions,
-        customerName,
-        customerMobile,
-        customerEmail,
-        numberOfGuests,
+        specialInstructions: specialInstructions.trim(),
+        customerName: cleanName,
+        customerMobile: cleanMobile,
+        customerEmail: cleanEmail,
+        numberOfGuests: Math.max(1, Number(numberOfGuests) || 1),
       });
       setSuccessBooking(res.data.booking);
       onBookingCreated(res.data.booking);
@@ -155,7 +188,13 @@ export const BookWelcomeModule: React.FC<BookWelcomeModuleProps> = ({
               <button
                 key={occ}
                 type="button"
-                onClick={() => setSpecialInstructions(`Occasion: ${occ}`)}
+                onClick={() =>
+                  setSpecialInstructions((prev) =>
+                    prev && !prev.startsWith('Occasion:')
+                      ? `${prev} • Occasion: ${occ}`
+                      : `Occasion: ${occ}`
+                  )
+                }
                 className="px-3.5 py-1.5 bg-[#1B1917] border border-[#C9B99A]/25 hover:border-[#C65D32] text-xs text-[#F2E9D8] transition-colors cursor-pointer"
               >
                 {occ}
@@ -245,6 +284,7 @@ export const BookWelcomeModule: React.FC<BookWelcomeModuleProps> = ({
                 </label>
                 <input
                   type="date"
+                  min={getTodayDateInputValue()}
                   value={scheduledDate}
                   onChange={(e) => setScheduledDate(e.target.value)}
                   required
@@ -277,8 +317,9 @@ export const BookWelcomeModule: React.FC<BookWelcomeModuleProps> = ({
               <input
                 type="tel"
                 placeholder="Guest Mobile (10 digits) *"
+                maxLength={14}
                 value={customerMobile}
-                onChange={(e) => setCustomerMobile(e.target.value)}
+                onChange={(e) => setCustomerMobile(normalizeIndianMobile(e.target.value))}
                 required
                 className="h-11 px-3 bg-[#11100F] border border-[#C9B99A]/25 text-sm text-[#F2E9D8] placeholder:text-[#F2E9D8]/35"
               />

@@ -27,5 +27,10 @@ export const normalizeRoute = (pathname: string): PageRoute => {
 
 export const getArtistIdFromRoute = (route: PageRoute): string | null => {
   if (!route.startsWith('/artist/')) return null;
-  return decodeURIComponent(route.slice('/artist/'.length));
+  const raw = route.slice('/artist/'.length);
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
 };

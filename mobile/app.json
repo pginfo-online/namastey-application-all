@@ -2,7 +2,7 @@
   "expo": {
     "name": "Namastey",
     "slug": "namastey",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "namastey",
@@ -24,7 +24,7 @@
     },
     "android": {
       "package": "com.worknai.namasteyyy",
-      "versionCode": 3,
+      "versionCode": 4,
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -64,10 +64,10 @@
     "experiments": {
       "typedRoutes": true
     },
-    "owner": "worknai",
+    "owner": "worknailearninghub",
     "extra": {
       "eas": {
-        "projectId": "823805c0-ad3e-448a-aa0d-d35024bd06a3"
+        "projectId": "0f3658bc-4b1c-4a1c-899c-cf2b2cf1690e"
       }
     }
   }

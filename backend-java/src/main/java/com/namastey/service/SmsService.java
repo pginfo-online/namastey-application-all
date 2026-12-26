@@ -25,7 +25,7 @@ import java.util.Map;
 public class SmsService {
     private static final Logger log = LoggerFactory.getLogger(SmsService.class);
     private static final String DEFAULT_DLT_TEMPLATE =
-        "<#> Dear User, Online Go Logistics registration verification code is {otp}. Valid for 5 minutes. Do not share. {appHash}";
+        "<#> Dear User, Namaste login verification code is {otp}. Valid for 5 minutes. Do not share. {appHash}";
 
     private final boolean smsEnabled;
     private final boolean devMode;
@@ -66,11 +66,11 @@ public class SmsService {
         @Value("${app.sms.api-key:}") String apiKey,
         @Value("${app.sms.username:}") String username,
         @Value("${app.sms.password:}") String password,
-        @Value("${app.sms.sender-id:OGLGTS}") String senderId,
-        @Value("${app.sms.template-id:1777179757711950430}") String templateId,
+        @Value("${app.sms.sender-id:NMSTAE}") String senderId,
+        @Value("${app.sms.template-id:1777179782842680690}") String templateId,
         @Value("${app.sms.pe-id:}") String peId,
         @Value("${app.sms.route:}") String route,
-        @Value("${app.sms.app-hash:AbcdEfgDjr}") String appHash,
+        @Value("${app.sms.app-hash:dAnkfiWRje}") String appHash,
         @Value("${app.sms.message-template:" + DEFAULT_DLT_TEMPLATE + "}") String messageTemplate
     ) {
         this(
@@ -123,11 +123,11 @@ public class SmsService {
         this.apiKey = safeTrim(apiKey);
         this.username = safeTrim(username);
         this.password = safeTrim(password);
-        this.senderId = safeTrim(senderId).isEmpty() ? "OGLGTS" : safeTrim(senderId);
-        this.templateId = safeTrim(templateId).isEmpty() ? "1777179757711950430" : safeTrim(templateId);
+        this.senderId = safeTrim(senderId).isEmpty() ? "NMSTAE" : safeTrim(senderId);
+        this.templateId = safeTrim(templateId).isEmpty() ? "1777179782842680690" : safeTrim(templateId);
         this.peId = safeTrim(peId);
         this.route = safeTrim(route);
-        this.appHash = safeTrim(appHash).isEmpty() ? "AbcdEfgDjr" : safeTrim(appHash);
+        this.appHash = safeTrim(appHash).isEmpty() ? "dAnkfiWRje" : safeTrim(appHash);
         this.messageTemplate = safeTrim(messageTemplate).isEmpty() ? DEFAULT_DLT_TEMPLATE : safeTrim(messageTemplate);
         if (restTemplate != null) {
             this.restTemplate = restTemplate;

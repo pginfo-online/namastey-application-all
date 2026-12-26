@@ -1,12 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { Calendar, CheckCircle2, CreditCard, MapPin, ShieldCheck, Ticket, X } from 'lucide-react';
 import { apiService, type LiveArtistItem } from '../services/api';
+import {
+  normalizeIndianMobile,
+  validateEmail,
+  validateIndianMobile,
+  validateName,
+  validatePaymentInput,
+} from '../utils/validation';
 
 interface AttendShowModalProps {
   artist: LiveArtistItem | null;
   user: any;
   onClose: () => void;
   onRequireAuth: () => void;
+  onShowBooked?: (showBooking: any) => void;
 }
 
 const PASS_TIERS = [
@@ -27,6 +35,7 @@ export const AttendShowModal: React.FC<AttendShowModalProps> = ({
   user,
   onClose,
   onRequireAuth,
+  onShowBooked,
 }) => {
   const [selectedTier, setSelectedTier] = useState(PASS_TIERS[0]);
   const [passes, setPasses] = useState(2);
@@ -46,9 +55,13 @@ export const AttendShowModal: React.FC<AttendShowModalProps> = ({
 
   useEffect(() => {
     if (user) {
-      if (!name) setName(user.name || '');
-      if (!mobile) setMobile(user.mobile || '');
-      if (!email) setEmail(user.email || '');
+      setName((prev: string) => prev || user.name || '');
+      setMobile((prev: string) => prev || normalizeIndianMobile(user.mobile || ''));
+      setEmail((prev: string) => prev || user.email || '');
+    } else {
+      setName('');
+      setMobile('');
+      setEmail('');
     }
   }, [user]);
 
@@ -56,8 +69,21 @@ export const AttendShowModal: React.FC<AttendShowModalProps> = ({
     if (artist) {
       setReceipt(null);
       setError('');
+      setCardNumber('');
+      setCardExpiry('');
+      setCardCvv('');
+      setUpiId('');
     }
   }, [artist]);
+
+  useEffect(() => {
+    if (!artist) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [artist, onClose]);
 
   if (!artist) return null;
 
@@ -78,14 +104,30 @@ export const AttendShowModal: React.FC<AttendShowModalProps> = ({
       onRequireAuth();
       return;
     }
-    if (paymentMethod === 'upi' && !upiId.trim()) {
-      return setError('Please enter your UPI ID (e.g. name@okicici).');
+
+    const cleanName = name.trim();
+    const cleanMobile = normalizeIndianMobile(mobile);
+    const cleanEmail = email.trim();
+
+    if (!validateName(cleanName)) {
+      return setError('Please enter attendee full name (at least 2 characters).');
     }
-    if (
-      paymentMethod === 'card' &&
-      (cardNumber.trim().length < 12 || !cardExpiry.trim() || cardCvv.trim().length < 3)
-    ) {
-      return setError('Please enter valid card details.');
+    if (!validateIndianMobile(cleanMobile)) {
+      return setError('Please enter a valid 10-digit Indian mobile number.');
+    }
+    if (!validateEmail(cleanEmail)) {
+      return setError('Please enter a valid email address.');
+    }
+
+    const paymentError = validatePaymentInput({
+      paymentMethod,
+      upiId,
+      cardNumber,
+      cardExpiry,
+      cardCvv,
+    });
+    if (paymentError) {
+      return setError(paymentError);
     }
 
     setSubmitting(true);
@@ -101,14 +143,19 @@ export const AttendShowModal: React.FC<AttendShowModalProps> = ({
         eventType: `Live Show Pass (${selectedTier.label})`,
         durationHours: 3,
         guestCount: passes,
-        customerName: name.trim(),
-        customerMobile: mobile.trim(),
-        customerEmail: email.trim(),
+        customerName: cleanName,
+        customerMobile: cleanMobile,
+        customerEmail: cleanEmail,
         notes: `Ticket Tier: ${selectedTier.label} x ${passes}`,
         artistFee: ticketSubtotal,
         paymentMethod,
       });
+      setCardNumber('');
+      setCardExpiry('');
+      setCardCvv('');
+      setUpiId('');
       setReceipt(res.data.showBooking);
+      onShowBooked?.(res.data.showBooking);
     } catch (err: any) {
       setError(err.message || 'Ticket booking / payment failed.');
     } finally {
@@ -117,7 +164,11 @@ export const AttendShowModal: React.FC<AttendShowModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+    >
       <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto bg-[#1B1917] border border-[#C9B99A]/25 p-6 text-[#F2E9D8] rounded-sm shadow-2xl">
         <div className="flex items-start justify-between gap-4 mb-5">
           <div>

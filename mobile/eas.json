@@ -1,13 +1,14 @@
 {
   "cli": {
-    "version": ">= 10.0.0"
+    "version": ">= 10.0.0",
+    "appVersionSource": "local"
   },
   "build": {
     "development": {
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://namastey-backend.vercel.app/api/v1"
+        "EXPO_PUBLIC_API_URL": "https://api.namasteyindia.in/api/v1"
       }
     },
     "preview": {
@@ -16,7 +17,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://namastey-backend.vercel.app/api/v1"
+        "EXPO_PUBLIC_API_URL": "https://api.namasteyindia.in/api/v1"
       }
     },
     "production": {
@@ -25,7 +26,7 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://namastey-backend.vercel.app/api/v1"
+        "EXPO_PUBLIC_API_URL": "https://api.namasteyindia.in/api/v1"
       }
     }
   },

@@ -6,6 +6,7 @@ import { AttendShowModal } from './components/AttendShowModal';
 import { BookWelcomeModule } from './components/BookWelcomeModule';
 import { BookShowModal } from './components/BookShowModal';
 import { CategoriesSection } from './components/CategoriesSection';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
 import { HomeExploreHub } from './components/HomeExploreHub';
@@ -37,8 +38,10 @@ import {
   type WelcomeCategory,
 } from './data/namasteyData';
 import {
+  ApiError,
   apiService,
   getStoredToken,
+  setOnUnauthorized,
   setStoredToken,
   type LiveArtistItem,
 } from './services/api';
@@ -97,13 +100,20 @@ export default function App() {
   };
 
   useEffect(() => {
+    setOnUnauthorized(() => {
+      setUser(null);
+      setBookings([]);
+      setShows([]);
+      setAuthOpen(true);
+    });
+
     // Load live artists published from artist-mobile / backend
     apiService
       .getPublicArtists()
       .then((list) => setLiveArtists(list))
       .catch(() => {});
 
-    // Restore auth session
+    // Restore auth session (only clear token on 401/403; preserve session on transient network/5xx errors)
     if (getStoredToken()) {
       apiService
         .getMe()
@@ -111,8 +121,14 @@ export default function App() {
           setUser(res.data.user);
           loadBookings();
         })
-        .catch(() => setStoredToken(null));
+        .catch((err) => {
+          if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+            setStoredToken(null);
+          }
+        });
     }
+
+    return () => setOnUnauthorized(null);
   }, []);
 
   const allHosts = useMemo(() => [...liveArtists, ...TOP_HOSTS], [liveArtists]);
@@ -163,10 +179,12 @@ export default function App() {
     setUser(null);
     setBookings([]);
     setShows([]);
+    setPrefillNotes('');
   };
 
   return (
-    <MotionConfig reducedMotion="user">
+    <ErrorBoundary>
+      <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col bg-[#11100F] text-[#F2E9D8] relative">
         <PageIntro />
         <CursorGlow />
@@ -405,6 +423,7 @@ export default function App() {
           user={user}
           onClose={() => setAttendShowArtist(null)}
           onRequireAuth={() => setAuthOpen(true)}
+          onShowBooked={() => loadBookings()}
         />
         <WelcomeDetailModal
           welcome={selectedWelcome}
@@ -442,6 +461,7 @@ export default function App() {
           onBookShow={openBookShowModal}
         />
       </div>
-    </MotionConfig>
+      </MotionConfig>
+    </ErrorBoundary>
   );
 }

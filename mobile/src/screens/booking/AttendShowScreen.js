@@ -19,6 +19,13 @@ import useAuth from '../../hooks/useAuth';
 import useTheme from '../../hooks/useTheme';
 import { showAppAlert } from '../../store/uiStore';
 import api from '../../services/api';
+import {
+  normalizeIndianMobile,
+  validateEmail,
+  validateMobile,
+  validateName,
+  validatePaymentDetails,
+} from '../../utils/validators';
 
 const PASS_TIERS = [
   { id: 'general', label: 'General Entry', price: 799, perk: 'Open Lawn / Standing Access', icon: 'ticket-outline' },
@@ -65,17 +72,27 @@ const AttendShowScreen = ({ navigation, route }) => {
   })();
 
   const handlePayAndReserve = async () => {
-    if (!attendeeName.trim() || !attendeeMobile.trim() || !attendeeEmail.trim()) {
-      return showAppAlert('Missing Details', 'Please enter your name, mobile number, and email.', null, 'warning');
+    const cleanName = attendeeName.trim();
+    const cleanMobile = normalizeIndianMobile(attendeeMobile);
+    const cleanEmail = attendeeEmail.trim();
+    if (!validateName(cleanName)) {
+      return showAppAlert('Invalid Name', 'Please enter your full name (at least 2 characters).', null, 'warning');
     }
-    if (paymentMethod === 'upi' && !upiId.trim()) {
-      return showAppAlert('UPI Required', 'Please enter your UPI ID (e.g. name@okicici).', null, 'warning');
+    if (!validateMobile(cleanMobile)) {
+      return showAppAlert('Invalid Mobile', 'Please enter a valid 10-digit Indian mobile number.', null, 'warning');
     }
-    if (
-      paymentMethod === 'card' &&
-      (cardNumber.trim().length < 12 || !cardExpiry.trim() || cardCvv.trim().length < 3)
-    ) {
-      return showAppAlert('Card Required', 'Please enter valid card details.', null, 'warning');
+    if (!validateEmail(cleanEmail)) {
+      return showAppAlert('Invalid Email', 'Please enter a valid email address.', null, 'warning');
+    }
+    const paymentErr = validatePaymentDetails({
+      paymentMethod,
+      upiId,
+      cardNumber,
+      cardExpiry,
+      cardCvv,
+    });
+    if (paymentErr) {
+      return showAppAlert('Payment Details Required', paymentErr, null, 'warning');
     }
 
     setLoading(true);
@@ -91,15 +108,19 @@ const AttendShowScreen = ({ navigation, route }) => {
         eventType: `Live Show Pass (${selectedTier.label})`,
         durationHours: 3,
         guestCount: passCount,
-        customerName: attendeeName.trim(),
-        customerMobile: attendeeMobile.trim(),
-        customerEmail: attendeeEmail.trim(),
+        customerName: cleanName,
+        customerMobile: cleanMobile,
+        customerEmail: cleanEmail,
         notes: `Ticket Tier: ${selectedTier.label} x ${passCount}`,
         artistFee: ticketSubtotal,
         paymentMethod,
       });
 
       const sb = res?.data?.showBooking;
+      setCardNumber('');
+      setCardExpiry('');
+      setCardCvv('');
+      setUpiId('');
       setReceipt({
         bookingCode: sb?.bookingCode || `PASS-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
         transactionId: sb?.transactionId || `TXN-${Date.now().toString().slice(-6)}`,

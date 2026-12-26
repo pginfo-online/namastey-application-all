@@ -124,7 +124,19 @@ const BookingDetailScreen = ({ navigation, route }) => {
   }
 
   const b = selectedBooking;
-  if (!b) return null;
+  if (!b) {
+    return (
+      <View style={[styles.loading, { backgroundColor: colors.background }]}>
+        <AppHeader title="Booking Detail" onBack={() => navigation.goBack()} />
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }}>
+          <Text style={{ fontSize: 15, color: colors.textSecondary, textAlign: 'center', marginBottom: 16 }}>
+            Unable to load booking details right now.
+          </Text>
+          <Button title="Retry" onPress={() => fetchBookingById(id)} />
+        </View>
+      </View>
+    );
+  }
 
   const InfoRow = ({ icon, label, value }) => (
     <View style={styles.infoRow}>
@@ -184,7 +196,7 @@ const BookingDetailScreen = ({ navigation, route }) => {
           {b.operations?.assignedName ? (
             <Card style={{ marginTop: spacing[3], borderLeftWidth: 4, borderLeftColor: colors.success }}>
               <Text style={[styles.sectionTitle, { color: colors.success }]}>Greeting Assistant</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'between', marginTop: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 16, fontWeight: 'bold', color: colors.textPrimary }}>
                     {b.operations.assignedName}
@@ -266,7 +278,7 @@ const BookingDetailScreen = ({ navigation, route }) => {
             <InfoRow icon="user" label="Name" value={b.customerName} />
             <InfoRow icon="mail" label="Email" value={b.customerEmail} />
             <InfoRow icon="phone" label="Mobile" value={b.customerMobile} />
-            {b.flightNumber ? <InfoRow icon="plane" label="Flight" value={b.flightNumber} /> : null}
+            {b.flightNumber ? <InfoRow icon="navigation" label="Flight" value={b.flightNumber} /> : null}
             <InfoRow icon="users" label="Guests" value={String(b.numberOfGuests)} />
             {b.vipRequirements ? <InfoRow icon="alert-triangle" label="VIP Requirements" value={b.vipRequirements} /> : null}
           </Card>
@@ -447,12 +459,16 @@ const BookingDetailScreen = ({ navigation, route }) => {
   );
 };
 
-const Row = ({ label, value, bold }) => (
-  <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}>
-    <Text style={{ fontSize: 13, color: '#666' }}>{label}</Text>
-    <Text style={{ fontSize: 13, fontWeight: bold ? '700' : '400', color: '#111' }}>{value}</Text>
-  </View>
-);
+const Row = ({ label, value, bold }) => {
+  const { theme } = useTheme();
+  const { colors } = theme;
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}>
+      <Text style={{ fontSize: 13, color: colors.textSecondary }}>{label}</Text>
+      <Text style={{ fontSize: 13, fontWeight: bold ? '700' : '400', color: colors.textPrimary }}>{value}</Text>
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
   container: { flex: 1 },

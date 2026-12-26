@@ -19,6 +19,13 @@ import useAuth from '../../hooks/useAuth';
 import useTheme from '../../hooks/useTheme';
 import { showAppAlert } from '../../store/uiStore';
 import api from '../../services/api';
+import {
+  normalizeIndianMobile,
+  validateEmail,
+  validateMobile,
+  validateName,
+  validatePaymentDetails,
+} from '../../utils/validators';
 
 const EVENT_TYPES = [
   'Wedding / Sangeet',
@@ -86,20 +93,30 @@ const BookShowScreen = ({ navigation, route }) => {
   const [receipt, setReceipt] = useState(null);
 
   const handlePayAndBook = async (e) => {
+    const cleanName = customerName.trim();
+    const cleanMobile = normalizeIndianMobile(customerMobile);
+    const cleanEmail = customerEmail.trim();
     if (!venue.trim() || !city.trim()) {
       return showAppAlert('Missing Details', 'Please enter event city and venue.', null, 'warning');
     }
-    if (!customerName.trim() || !customerMobile.trim() || !customerEmail.trim()) {
-      return showAppAlert('Missing Contact', 'Please enter your name, mobile, and email.', null, 'warning');
+    if (!validateName(cleanName)) {
+      return showAppAlert('Invalid Name', 'Please enter your full name (at least 2 characters).', null, 'warning');
     }
-    if (paymentMethod === 'upi' && !upiId.trim()) {
-      return showAppAlert('UPI Required', 'Please enter your UPI ID (e.g. name@okicici).', null, 'warning');
+    if (!validateMobile(cleanMobile)) {
+      return showAppAlert('Invalid Mobile', 'Please enter a valid 10-digit Indian mobile number.', null, 'warning');
     }
-    if (
-      paymentMethod === 'card' &&
-      (cardNumber.trim().length < 12 || !cardExpiry.trim() || cardCvv.trim().length < 3)
-    ) {
-      return showAppAlert('Card Required', 'Please enter valid card details.', null, 'warning');
+    if (!validateEmail(cleanEmail)) {
+      return showAppAlert('Invalid Email', 'Please enter a valid email address.', null, 'warning');
+    }
+    const paymentErr = validatePaymentDetails({
+      paymentMethod,
+      upiId,
+      cardNumber,
+      cardExpiry,
+      cardCvv,
+    });
+    if (paymentErr) {
+      return showAppAlert('Payment Details Required', paymentErr, null, 'warning');
     }
 
     setLoading(true);
@@ -116,15 +133,19 @@ const BookShowScreen = ({ navigation, route }) => {
           eventType === 'Other Function' && customFunction.trim()
             ? customFunction.trim()
             : eventType,
-        durationHours: Number(durationHours) || 2,
-        guestCount: Number(guestCount) || 50,
-        customerName: customerName.trim(),
-        customerMobile: customerMobile.trim(),
-        customerEmail: customerEmail.trim(),
+        durationHours: Math.max(1, Number(durationHours) || 2),
+        guestCount: Math.max(1, Number(guestCount) || 50),
+        customerName: cleanName,
+        customerMobile: cleanMobile,
+        customerEmail: cleanEmail,
         notes: notes.trim(),
         artistFee,
         paymentMethod,
       });
+      setCardNumber('');
+      setCardExpiry('');
+      setCardCvv('');
+      setUpiId('');
       setReceipt(res.data.showBooking);
     } catch (err) {
       showAppAlert(

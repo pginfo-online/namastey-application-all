@@ -41,7 +41,7 @@ export const HomeExploreHub: React.FC<HomeExploreHubProps> = ({
   return (
     <div className="bg-[#11100F] text-[#F2E9D8]">
       {/* 1. TOP HOSTS PREVIEW */}
-      <section className="relative border-t border-[#C9B99A]/15 py-16 sm:py-20 overflow-hidden">
+      <section id="top-hosts" className="relative border-t border-[#C9B99A]/15 py-16 sm:py-20 overflow-hidden">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 left-1/4 w-[540px] h-[220px] rounded-full opacity-15 blur-3xl"

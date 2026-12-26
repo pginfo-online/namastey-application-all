@@ -154,12 +154,14 @@ const ArtistShowsScreen = () => {
 
             {item.status !== 'completed' && item.status !== 'cancelled' && (
               <View style={styles.actions}>
-                <TouchableOpacity
-                  onPress={() => handleStatus(item._id, 'confirmed')}
-                  style={[styles.btn, { backgroundColor: '#22C55E' }]}
-                >
-                  <Text style={styles.btnText}>Approve</Text>
-                </TouchableOpacity>
+                {item.status === 'pending' && (
+                  <TouchableOpacity
+                    onPress={() => handleStatus(item._id, 'confirmed')}
+                    style={[styles.btn, { backgroundColor: '#22C55E' }]}
+                  >
+                    <Text style={styles.btnText}>Approve</Text>
+                  </TouchableOpacity>
+                )}
                 <TouchableOpacity
                   onPress={() => handleStatus(item._id, 'completed')}
                   style={[styles.btn, { backgroundColor: '#3B82F6' }]}

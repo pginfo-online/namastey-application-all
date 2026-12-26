@@ -3,26 +3,18 @@ import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, Heart, MapPin, Search, Sparkles, Star, Trash2, X } from 'lucide-react';
 import { apiService, type LiveArtistItem } from '../services/api';
 import {
+  extractSixDigitOtp,
+  normalizeIndianMobile,
+  validateEmail,
+  validateIndianMobile,
+  validateName,
+  validatePassword,
+} from '../utils/validation';
+import {
   AI_PROMPTS,
   type UpcomingWelcome,
   type WelcomeCategory,
 } from '../data/namasteyData';
-
-const normalizeWebMobile = (raw = ''): string => {
-  const digits = String(raw).replace(/\D/g, '');
-  if (digits.length >= 12 && digits.startsWith('91')) return digits.slice(-10);
-  if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
-  return digits.slice(0, 10);
-};
-
-const extractWebOtp = (raw = ''): string => {
-  const text = String(raw);
-  if (text.length > 6) {
-    const match = text.match(/\b(\d{6})\b/);
-    if (match) return match[1];
-  }
-  return text.replace(/\D/g, '').slice(0, 6);
-};
 
 /* ==================== AUTH MODAL ==================== */
 export const AuthModal: React.FC<{
@@ -51,6 +43,22 @@ export const AuthModal: React.FC<{
   const otpInputRef = React.useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
+    if (!open) {
+      setPassword('');
+      setOtp('');
+      setError('');
+      setInfo('');
+      lastAutoOtpRef.current = '';
+      return;
+    }
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  React.useEffect(() => {
     if (cooldown <= 0) return;
     const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
     return () => clearTimeout(t);
@@ -66,7 +74,7 @@ export const AuthModal: React.FC<{
       .get({ otp: { transport: ['sms'] }, signal: ac.signal })
       .then((cred: any) => {
         if (cred?.code) {
-          setOtp(extractWebOtp(cred.code));
+          setOtp(extractSixDigitOtp(cred.code));
         }
       })
       .catch(() => {});
@@ -75,7 +83,7 @@ export const AuthModal: React.FC<{
 
   React.useEffect(() => {
     if (!open || !otpSent || otp.length !== 6 || otp === lastAutoOtpRef.current) return;
-    if (mode === 'register' && !otpVerified && !otpLoading && /^[6-9]\d{9}$/.test(mobile.trim())) {
+    if (mode === 'register' && !otpVerified && !otpLoading && validateIndianMobile(mobile)) {
       lastAutoOtpRef.current = otp;
       setOtpLoading(true);
       setError('');
@@ -85,13 +93,16 @@ export const AuthModal: React.FC<{
           setOtpVerified(true);
           setInfo('Mobile number verified successfully!');
         })
-        .catch((err: any) => setError(err.message || 'Invalid OTP.'))
+        .catch((err: any) => {
+          lastAutoOtpRef.current = '';
+          setError(err.message || 'Invalid OTP.');
+        })
         .finally(() => setOtpLoading(false));
     } else if (
       mode === 'login' &&
       loginMethod === 'otp' &&
       !loading &&
-      /^[6-9]\d{9}$/.test(mobile.trim())
+      validateIndianMobile(mobile)
     ) {
       lastAutoOtpRef.current = otp;
       setLoading(true);
@@ -102,14 +113,17 @@ export const AuthModal: React.FC<{
           onAuthSuccess(res.data.user, res.data.token);
           onClose();
         })
-        .catch((err: any) => setError(err.message || 'OTP login failed.'))
+        .catch((err: any) => {
+          lastAutoOtpRef.current = '';
+          setError(err.message || 'OTP login failed.');
+        })
         .finally(() => setLoading(false));
     }
   }, [open, otp, otpSent, otpVerified, otpLoading, loading, mode, loginMethod, mobile]);
 
   if (!open) return null;
 
-  const isValidMobile = /^[6-9]\d{9}$/.test(mobile.trim());
+  const isValidMobile = validateIndianMobile(mobile);
 
   const handleSendOtp = async (purpose: 'register' | 'login') => {
     setError('');
@@ -185,16 +199,35 @@ export const AuthModal: React.FC<{
       return;
     }
 
+    if (mode === 'register' && !validateName(name)) {
+      setError('Name must be between 2 and 50 characters.');
+      return;
+    }
+    if (!validateEmail(email)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (!validatePassword(password)) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
+
     setLoading(true);
     try {
       const res =
         mode === 'login'
-          ? await apiService.login({ email, password })
-          : await apiService.register({ name, email, mobile: mobile.trim(), password });
+          ? await apiService.login({ email: email.trim().toLowerCase(), password })
+          : await apiService.register({ name: name.trim(), email: email.trim().toLowerCase(), mobile: mobile.trim(), password });
+      setPassword('');
       onAuthSuccess(res.data.user, res.data.token);
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Authentication failed.');
+      const msg = err.message || 'Authentication failed.';
+      if (mode === 'register' && /otp|verified|expired/i.test(msg)) {
+        setOtpVerified(false);
+        setOtp('');
+      }
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -303,7 +336,7 @@ export const AuthModal: React.FC<{
                     maxLength={16}
                     disabled={mode === 'register' && otpVerified}
                     onChange={(e) => {
-                      setMobile(normalizeWebMobile(e.target.value));
+                      setMobile(normalizeIndianMobile(e.target.value));
                       setOtpVerified(false);
                       lastAutoOtpRef.current = '';
                     }}
@@ -338,7 +371,7 @@ export const AuthModal: React.FC<{
                       autoFocus
                       placeholder="Enter 6-digit SMS OTP"
                       value={otp}
-                      onChange={(e) => setOtp(extractWebOtp(e.target.value))}
+                      onChange={(e) => setOtp(extractSixDigitOtp(e.target.value))}
                       className="flex-1 h-11 px-3 bg-[#11100F] border border-[#C9B99A]/25 text-sm font-mono tracking-[0.25em]"
                     />
                     {mode === 'register' && (
@@ -395,7 +428,7 @@ export const AuthModal: React.FC<{
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || otpLoading}
               className="w-full py-3 bg-[#C65D32] hover:bg-[#A7472D] text-xs font-semibold uppercase tracking-[0.2em] cursor-pointer disabled:opacity-50"
             >
               {loading
@@ -885,43 +918,53 @@ export const SearchModal: React.FC<{
           Hosts &amp; Live Artists
         </p>
         <div className="space-y-2 mb-5">
-          {matchedHosts.slice(0, 6).map((h) => (
-            <button
-              key={h.id}
-              type="button"
-              onClick={() => {
-                onClose();
-                onSelectHost(h);
-              }}
-              className="w-full flex items-center gap-3 p-2.5 bg-[#11100F] border border-[#C9B99A]/15 hover:border-[#C65D32] text-left cursor-pointer"
-            >
-              <img src={h.avatar} alt={h.name} className="w-10 h-10 object-cover" />
-              <div className="flex-1">
-                <p className="text-sm font-medium">{h.name}</p>
-                <p className="text-xs text-[#C9B99A]">{h.role} • {h.city}</p>
-              </div>
-              <span className="font-mono text-xs text-[#C65D32]">{h.priceLabel}</span>
-            </button>
-          ))}
+          {matchedHosts.length === 0 ? (
+            <p className="text-xs text-[#C9B99A]/75 p-3 bg-[#11100F] border border-[#C9B99A]/15">
+              No matching hosts or live artists found.
+            </p>
+          ) : (
+            matchedHosts.slice(0, 6).map((h) => (
+              <button
+                key={h.id}
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onSelectHost(h);
+                }}
+                className="w-full flex items-center gap-3 p-2.5 bg-[#11100F] border border-[#C9B99A]/15 hover:border-[#C65D32] text-left cursor-pointer"
+              >
+                <img src={h.avatar} alt={h.name} className="w-10 h-10 object-cover" />
+                <div className="flex-1">
+                  <p className="text-sm font-medium">{h.name}</p>
+                  <p className="text-xs text-[#C9B99A]">{h.role} • {h.city}</p>
+                </div>
+                <span className="font-mono text-xs text-[#C65D32]">{h.priceLabel}</span>
+              </button>
+            ))
+          )}
         </div>
 
         <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#C9B99A] mb-2">
           Categories
         </p>
         <div className="flex flex-wrap gap-2">
-          {matchedCats.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => {
-                onClose();
-                onSelectCategory(c);
-              }}
-              className="px-3 py-1.5 bg-[#11100F] border border-[#C9B99A]/20 hover:border-[#C65D32] text-xs cursor-pointer"
-            >
-              {c.title}
-            </button>
-          ))}
+          {matchedCats.length === 0 ? (
+            <p className="text-xs text-[#C9B99A]/75">No matching categories found.</p>
+          ) : (
+            matchedCats.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onSelectCategory(c);
+                }}
+                className="px-3 py-1.5 bg-[#11100F] border border-[#C9B99A]/20 hover:border-[#C65D32] text-xs cursor-pointer"
+              >
+                {c.title}
+              </button>
+            ))
+          )}
         </div>
       </div>
     </div>
@@ -939,21 +982,57 @@ export const MyBookingsModal: React.FC<{
   onRequireAuth: () => void;
 }> = ({ open, user, bookings, shows = [], onClose, onRefresh, onRequireAuth }) => {
   const [tab, setTab] = useState<'welcomes' | 'shows'>('welcomes');
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState('');
+
+  React.useEffect(() => {
+    if (!open) {
+      setActionError('');
+      return;
+    }
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 
   const handleCancelBooking = async (id: string) => {
-    await apiService.cancelBooking(id, 'Cancelled from website');
-    onRefresh();
+    if (!id || cancellingId) return;
+    setActionError('');
+    setCancellingId(id);
+    try {
+      await apiService.cancelBooking(id, 'Cancelled from website');
+      onRefresh();
+    } catch (err: any) {
+      setActionError(err?.message || 'Unable to cancel booking.');
+    } finally {
+      setCancellingId(null);
+    }
   };
 
   const handleCancelShow = async (id: string) => {
-    await apiService.cancelShow(id);
-    onRefresh();
+    if (!id || cancellingId) return;
+    setActionError('');
+    setCancellingId(id);
+    try {
+      await apiService.cancelShow(id);
+      onRefresh();
+    } catch (err: any) {
+      setActionError(err?.message || 'Unable to cancel show.');
+    } finally {
+      setCancellingId(null);
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+    >
       <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto bg-[#1B1917] border border-[#C9B99A]/25 p-6 text-[#F2E9D8]">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-display text-3xl font-medium">My Bookings &amp; Shows</h3>
@@ -987,6 +1066,12 @@ export const MyBookingsModal: React.FC<{
               Shows &amp; Tickets ({shows.length})
             </button>
           </div>
+        )}
+
+        {actionError && (
+          <p className="mb-3 px-3 py-2 bg-[#EF4444]/10 border border-[#EF4444]/35 text-xs text-[#EF4444]">
+            {actionError}
+          </p>
         )}
 
         {!user ? (
@@ -1027,10 +1112,11 @@ export const MyBookingsModal: React.FC<{
                     {b.status !== 'cancelled' && b.status !== 'completed' && (
                       <button
                         type="button"
+                        disabled={cancellingId === (b._id || b.id)}
                         onClick={() => handleCancelBooking(b._id || b.id)}
-                        className="text-xs text-[#EF4444] hover:underline cursor-pointer"
+                        className="text-xs text-[#EF4444] hover:underline cursor-pointer disabled:opacity-50"
                       >
-                        Cancel Booking
+                        {cancellingId === (b._id || b.id) ? 'Cancelling...' : 'Cancel Booking'}
                       </button>
                     )}
                   </div>
@@ -1048,11 +1134,13 @@ export const MyBookingsModal: React.FC<{
               <div key={s._id || s.id} className="p-4 bg-[#11100F] border border-[#C9B99A]/20">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-xs text-[#C65D32]">
-                    {s.showId || s.bookingId || 'SHOW'}
+                    {s.bookingCode || s.showId || s.bookingId || 'SHOW'}
                   </span>
                   <div className="flex items-center gap-2">
                     <span className="px-2 py-0.5 bg-[#C65D32]/15 border border-[#C65D32]/40 font-mono text-[10px] uppercase text-[#C65D32]">
-                      {s.bookingKind === 'attend_show' ? 'Ticket Pass' : 'Function Show'}
+                      {s.bookingKind === 'attend_show' || /live show pass/i.test(s.eventType || '')
+                        ? 'Ticket Pass'
+                        : 'Function Show'}
                     </span>
                     <span className="px-2 py-0.5 border border-[#C9B99A]/25 font-mono text-[10px] uppercase">
                       {s.status}
@@ -1072,10 +1160,11 @@ export const MyBookingsModal: React.FC<{
                   {s.status !== 'cancelled' && s.status !== 'completed' && (
                     <button
                       type="button"
+                      disabled={cancellingId === (s._id || s.id)}
                       onClick={() => handleCancelShow(s._id || s.id)}
-                      className="text-xs text-[#EF4444] hover:underline cursor-pointer"
+                      className="text-xs text-[#EF4444] hover:underline cursor-pointer disabled:opacity-50"
                     >
-                      Cancel Show
+                      {cancellingId === (s._id || s.id) ? 'Cancelling...' : 'Cancel Show'}
                     </button>
                   )}
                 </div>

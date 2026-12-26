@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import bookingService from '../services/booking.service';
 import dataService from '../services/data.service';
+import api from '../services/api';
+import { combineScheduledDateAndTime } from '../utils/validators';
 
 const useBookingStore = create((set, get) => ({
   // Static data
@@ -37,8 +39,9 @@ const useBookingStore = create((set, get) => ({
     supportingDocuments: [],
   },
 
-  // User bookings
+  // User bookings & shows
   bookings: [],
+  shows: [],
   selectedBooking: null,
   isLoading: false,
   error: null,
@@ -106,6 +109,7 @@ const useBookingStore = create((set, get) => ({
     const form = get().bookingForm;
     set({ isLoading: true, error: null });
     try {
+      const scheduledDt = combineScheduledDateAndTime(form.scheduledDate, form.scheduledTime);
       const payload = {
         fromCity: form.fromCity?.name || '',
         fromArea: form.fromArea?.name || '',
@@ -113,7 +117,7 @@ const useBookingStore = create((set, get) => ({
         toCity: form.toCity?.name || '',
         toArea: form.toArea?.name || '',
         dropAddress: form.dropAddress,
-        scheduledDate: form.scheduledDate?.toISOString(),
+        scheduledDate: (scheduledDt || form.scheduledDate)?.toISOString(),
         scheduledTime: form.scheduledTime,
         packageId: form.selectedPackage?.id,
         culturalThemeId: form.selectedTheme?.id || '',
@@ -142,15 +146,35 @@ const useBookingStore = create((set, get) => ({
     }
   },
 
-  // Fetch user's bookings
+  // Fetch user's bookings and show bookings
   fetchBookings: async () => {
     set({ isLoading: true, error: null });
     try {
-      const bookings = await bookingService.getMyBookings();
-      set({ bookings, isLoading: false });
+      const [bookings, showsRes] = await Promise.all([
+        bookingService.getMyBookings(),
+        api.get('/shows/my').catch(() => ({ data: { shows: [] } })),
+      ]);
+      set({ bookings, shows: showsRes?.data?.shows || [], isLoading: false });
     } catch (err) {
       const message = err.response?.data?.message || 'Failed to load bookings.';
       set({ error: message, isLoading: false });
+    }
+  },
+
+  cancelShowBooking: async (id) => {
+    set({ isLoading: true, error: null });
+    try {
+      const res = await api.put(`/shows/${id}/cancel`);
+      const updated = res?.data?.showBooking;
+      set((state) => ({
+        shows: state.shows.map((s) => (s._id === id ? { ...s, ...(updated || {}), status: 'cancelled' } : s)),
+        isLoading: false,
+      }));
+      return { success: true };
+    } catch (err) {
+      const message = err.response?.data?.message || 'Show cancellation failed.';
+      set({ error: message, isLoading: false });
+      return { success: false, message };
     }
   },
 

@@ -83,7 +83,7 @@ class SmsOtpUnitTest {
 
         passwordEncoder = new BCryptPasswordEncoder(4);
         jwtService = new JwtService("namastey_super_secret_jwt_key_change_in_production_2025", 604800000L);
-        smsService = new SmsService(false, true, "", "", "OGLGTS", "1777179757711950430", "AbcdEfgDjr");
+        smsService = new SmsService(false, true, "", "", "NMSTAE", "1777179782842680690", "dAnkfiWRje");
         authController = new AuthController(userRepository, otpRepository, passwordEncoder, jwtService, smsService);
     }
 
@@ -91,7 +91,7 @@ class SmsOtpUnitTest {
     void dltMessageMatchesApprovedTemplate() {
         String msg = smsService.formatDltMessage("123456");
         assertEquals(
-            "<#> Dear User, Online Go Logistics registration verification code is 123456. Valid for 5 minutes. Do not share. AbcdEfgDjr",
+            "<#> Dear User, Namaste login verification code is 123456. Valid for 5 minutes. Do not share. dAnkfiWRje",
             msg
         );
     }
@@ -181,7 +181,7 @@ class SmsOtpUnitTest {
     @Test
     void realSmsModeFailsFastWith503WhenGatewayUnconfigured() {
         SmsService unconfiguredRealSms = new SmsService(
-            true, false, "", "GET", "", "", "", "OGLGTS", "1777179757711950430", "", "", "AbcdEfgDjr", new RestTemplate()
+            true, false, "", "GET", "", "", "", "NMSTAE", "1777179782842680690", "", "", "dAnkfiWRje", new RestTemplate()
         );
         ApiException ex = assertThrows(ApiException.class, () -> unconfiguredRealSms.sendOtpSms("9876543210", "123456"));
         assertEquals(503, ex.getStatusCode());
@@ -195,9 +195,9 @@ class SmsOtpUnitTest {
                 String uri = req.getURI().toString();
                 assertEquals(HttpMethod.GET, req.getMethod());
                 assertTrue(uri.contains("user=stpluser"));
-                assertTrue(uri.contains("senderid=OGLGTS"));
+                assertTrue(uri.contains("senderid=NMSTAE"));
                 assertTrue(uri.contains("mobiles=9876543210"));
-                assertTrue(uri.contains("tempid=1777179757711950430"));
+                assertTrue(uri.contains("tempid=1777179782842680690"));
                 assertTrue(uri.contains("peid=17011234567890"));
                 assertTrue(uri.contains("123456"));
             })
@@ -213,11 +213,11 @@ class SmsOtpUnitTest {
             "",
             "stpluser",
             "stplpass",
-            "OGLGTS",
-            "1777179757711950430",
+            "NMSTAE",
+            "1777179782842680690",
             "17011234567890",
             "",
-            "AbcdEfgDjr",
+            "dAnkfiWRje",
             rt
         );
 
@@ -235,9 +235,9 @@ class SmsOtpUnitTest {
                 assertTrue(uri.startsWith("http://trans.dreamztechnolgy.org/smsstatuswithid.aspx?"));
                 assertTrue(uri.contains("mobile=demoUser"));
                 assertTrue(uri.contains("pass=demoPass"));
-                assertTrue(uri.contains("senderid=OGLGTS"));
+                assertTrue(uri.contains("senderid=NMSTAE"));
                 assertTrue(uri.contains("to=9876543210"));
-                assertTrue(uri.contains("templateid=1777179757711950430"));
+                assertTrue(uri.contains("templateid=1777179782842680690"));
                 assertTrue(uri.contains("key=demoApiKey"));
                 assertTrue(uri.contains("123456"));
             })
@@ -253,12 +253,12 @@ class SmsOtpUnitTest {
             "demoApiKey",
             "demoUser",
             "demoPass",
-            "OGLGTS",
-            "1777179757711950430",
+            "NMSTAE",
+            "1777179782842680690",
             "",
             "",
             "RwVgQDvk9rv",
-            "<#> Dear User, Online Go Logistics registration verification code is {otp}. Valid for 5 minutes. Do not share. {appHash}",
+            "<#> Dear User, Namaste login verification code is {otp}. Valid for 5 minutes. Do not share. {appHash}",
             rt
         );
 

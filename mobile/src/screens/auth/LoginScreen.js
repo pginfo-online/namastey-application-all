@@ -110,6 +110,7 @@ const LoginScreen = ({ navigation }) => {
           await saveRecentMobile(cleanMobile);
           toast.success('Welcome back! 🙏');
         } else {
+          lastAutoOtpRef.current = '';
           toast.error(result.message);
         }
       });
@@ -388,7 +389,7 @@ const LoginScreen = ({ navigation }) => {
 
             <View style={styles.bottomRow}>
               <Text style={[styles.bottomText, { color: colors.textSecondary }]}>
-                Don't have an account?
+                {"Don't have an account?"}
               </Text>
               <TouchableOpacity onPress={() => navigation.navigate('Register')}>
                 <Text style={[styles.linkText, { color: colors.primary }]}>

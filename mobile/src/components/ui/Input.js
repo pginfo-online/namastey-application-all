@@ -146,6 +146,8 @@ const Input = forwardRef(({
   );
 });
 
+Input.displayName = 'Input';
+
 const styles = StyleSheet.create({
   wrapper: { marginBottom: 16 },
   label: {},

@@ -1,6 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, CreditCard, ShieldCheck, X } from 'lucide-react';
 import { apiService, type LiveArtistItem } from '../services/api';
+import {
+  getTodayDateInputValue,
+  normalizeIndianMobile,
+  parseScheduledDateTime,
+  validateEmail,
+  validateIndianMobile,
+  validateName,
+  validatePaymentInput,
+} from '../utils/validation';
 
 interface BookShowModalProps {
   artist: LiveArtistItem | null;
@@ -109,6 +118,10 @@ export const BookShowModal: React.FC<BookShowModalProps> = ({
       setCity(artist.city || 'Mumbai');
       setReceipt(null);
       setError('');
+      setCardNumber('');
+      setCardExpiry('');
+      setCardCvv('');
+      setUpiId('');
       if (initialEventType && EVENT_TYPES.includes(initialEventType)) {
         setEventType(initialEventType);
       } else {
@@ -118,10 +131,23 @@ export const BookShowModal: React.FC<BookShowModalProps> = ({
   }, [artist, initialEventType]);
 
   useEffect(() => {
+    if (!artist) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [artist, onClose]);
+
+  useEffect(() => {
     if (user) {
-      if (!customerName) setCustomerName(user.name || '');
-      if (!customerMobile) setCustomerMobile(user.mobile || '');
-      if (!customerEmail) setCustomerEmail(user.email || '');
+      setCustomerName((prev) => prev || user.name || '');
+      setCustomerMobile((prev) => prev || normalizeIndianMobile(user.mobile || ''));
+      setCustomerEmail((prev) => prev || user.email || '');
+    } else {
+      setCustomerName('');
+      setCustomerMobile('');
+      setCustomerEmail('');
     }
   }, [user]);
 
@@ -139,11 +165,37 @@ export const BookShowModal: React.FC<BookShowModalProps> = ({
       onRequireAuth();
       return;
     }
-    if (paymentMethod === 'upi' && !upiId.trim()) {
-      return setError('Please enter your UPI ID (e.g. name@okicici).');
+
+    const cleanName = customerName.trim();
+    const cleanMobile = normalizeIndianMobile(customerMobile);
+    const cleanEmail = customerEmail.trim();
+    const scheduledDt = parseScheduledDateTime(eventDate, eventTime);
+
+    if (!city.trim() || !venue.trim()) {
+      return setError('Please enter event city and venue.');
     }
-    if (paymentMethod === 'card' && (cardNumber.trim().length < 12 || !cardExpiry.trim() || cardCvv.trim().length < 3)) {
-      return setError('Please enter valid card details.');
+    if (!scheduledDt || scheduledDt.getTime() <= Date.now()) {
+      return setError('Event date and time must be in the future.');
+    }
+    if (!validateName(cleanName)) {
+      return setError('Please enter your full name (at least 2 characters).');
+    }
+    if (!validateIndianMobile(cleanMobile)) {
+      return setError('Please enter a valid 10-digit Indian mobile number.');
+    }
+    if (!validateEmail(cleanEmail)) {
+      return setError('Please enter a valid email address.');
+    }
+
+    const paymentError = validatePaymentInput({
+      paymentMethod,
+      upiId,
+      cardNumber,
+      cardExpiry,
+      cardCvv,
+    });
+    if (paymentError) {
+      return setError(paymentError);
     }
 
     setSubmitting(true);
@@ -152,23 +204,27 @@ export const BookShowModal: React.FC<BookShowModalProps> = ({
         artistId: artist.id,
         artistName: artist.name,
         category: artist.categoryId || artist.category,
-        city,
-        venue,
+        city: city.trim(),
+        venue: venue.trim(),
         eventDate,
         eventTime,
         eventType:
           eventType === 'Other Function' && customFunction.trim()
             ? customFunction.trim()
             : eventType,
-        durationHours,
-        guestCount,
-        customerName,
-        customerMobile,
-        customerEmail,
-        notes,
+        durationHours: Math.max(1, Number(durationHours) || 2),
+        guestCount: Math.max(1, Number(guestCount) || 50),
+        customerName: cleanName,
+        customerMobile: cleanMobile,
+        customerEmail: cleanEmail,
+        notes: notes.trim(),
         artistFee,
         paymentMethod,
       });
+      setCardNumber('');
+      setCardExpiry('');
+      setCardCvv('');
+      setUpiId('');
       setReceipt(res.data.showBooking);
       onShowBooked(res.data.showBooking);
     } catch (err: any) {
@@ -179,7 +235,11 @@ export const BookShowModal: React.FC<BookShowModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+    >
       <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#1B1917] border border-[#C9B99A]/25 p-6 text-[#F2E9D8]">
         <div className="flex items-start justify-between gap-4 mb-5">
           <div>
@@ -246,6 +306,7 @@ export const BookShowModal: React.FC<BookShowModalProps> = ({
                 {(bind) => (
                   <input
                     type="date"
+                    min={getTodayDateInputValue()}
                     value={eventDate}
                     onChange={(e) => setEventDate(e.target.value)}
                     required
@@ -337,8 +398,9 @@ export const BookShowModal: React.FC<BookShowModalProps> = ({
                 {(bind) => (
                   <input
                     type="tel"
+                    maxLength={14}
                     value={customerMobile}
-                    onChange={(e) => setCustomerMobile(e.target.value)}
+                    onChange={(e) => setCustomerMobile(normalizeIndianMobile(e.target.value))}
                     required
                     {...bind}
                   />

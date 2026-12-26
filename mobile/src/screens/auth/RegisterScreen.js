@@ -120,6 +120,7 @@ const RegisterScreen = ({ navigation, route }) => {
       setOtpVerified(true);
       toast.success('Mobile number verified!');
     } catch (err) {
+      lastAutoOtpRef.current = '';
       toast.error(err.response?.data?.message || 'Invalid OTP');
     } finally {
       setOtpLoading(false);
